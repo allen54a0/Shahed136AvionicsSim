@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>見證者-136 航電系統互動解析｜2026 無人機系統解析 EP4</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#111a2e; --panel2:#0e1626; --line:#22304d;
+    --ink:#e8eefc; --ink-dim:#9fb0d0; --muted:#6f82a6;
+    --gnss:#36c2ff; --data:#46e6a4; --power:#ffb454; --control:#c08bff; --jam:#ff5d6c;
+    --accent:#46e6a4; --warn:#ff5d6c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;}
+  .wrap{max-width:1280px;margin:0 auto;padding:18px 18px 60px;}
+  header.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px;
+    border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px;}
+  header.hd h1{font-size:21px;margin:0;letter-spacing:.5px;}
+  header.hd .ep{color:var(--accent);font-weight:700;font-size:13px;
+    border:1px solid var(--accent);border-radius:6px;padding:2px 8px;}
+  header.hd .sub{color:var(--ink-dim);font-size:13px;}
+  /* control bar */
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px;}
+  .modes{display:flex;flex-wrap:wrap;gap:6px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:10px;padding:5px;}
+  .modes button{background:transparent;color:var(--ink-dim);border:0;
+    padding:8px 13px;border-radius:7px;font-size:13.5px;cursor:pointer;font-weight:600;
+    transition:.15s;white-space:nowrap;font-family:inherit;}
+  .modes button:hover{color:var(--ink);}
+  .modes button.on{background:var(--accent);color:#06241a;}
+  .spacer{flex:1 1 auto;}
+  .ctrlgrp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .btn{background:var(--panel);color:var(--ink);border:1px solid var(--line);
+    border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;font-weight:600;
+    font-family:inherit;transition:.15s;}
+  .btn:hover{border-color:var(--accent);color:var(--accent);}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .btn.jam.on{background:var(--jam);border-color:var(--jam);color:#2a0309;}
+  /* layout */
+  .stage{display:grid;grid-template-columns:1fr 320px;gap:14px;align-items:start;}
+  @media(max-width:980px){.stage{grid-template-columns:1fr;}}
+  .diagram{background:radial-gradient(120% 120% at 50% 0%,#0f1a30 0%,#0a1020 70%);
+    border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;}
+  svg{display:block;width:100%;height:auto;}
+  /* side panel */
+  .side{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:16px;min-height:300px;position:sticky;top:12px;}
+  .side h3{margin:0 0 4px;font-size:16px;}
+  .side .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;
+    margin:0 0 10px;font-weight:700;}
+  .side p{font-size:13px;line-height:1.7;color:var(--ink-dim);margin:8px 0;}
+  .side .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px;}
+  .side .chip{font-size:11.5px;background:var(--panel2);border:1px solid var(--line);
+    color:var(--ink);border-radius:6px;padding:3px 8px;font-family:"SF Mono",Consolas,monospace;}
+  .side .hint{color:var(--muted);font-size:12px;font-style:italic;}
+  .sphoto-wrap{display:none;margin:12px 0 4px;}
+  .sphoto-wrap.show{display:block;}
+  .sphoto{width:100%;border-radius:8px;border:1px solid var(--line);background:#000;display:block;}
+  .sphoto-cap{font-size:11px;color:var(--muted);margin-top:5px;}
+  .sphoto-cap a{color:var(--gnss);}
+  /* gallery (實照對照 模式) */
+  .gallery{display:none;}
+  .gallery.show{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    gap:12px;padding:16px;}
+  .gcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    overflow:hidden;cursor:pointer;transition:.18s;}
+  .gcard:hover{border-color:var(--accent);transform:translateY(-2px);}
+  .gcard.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(70,230,164,.3);}
+  .gcard .gimg{width:100%;aspect-ratio:4/3;object-fit:cover;background:#0a0f1a;display:block;}
+  .gcard .gname{padding:8px 10px;font-size:12.5px;font-weight:700;}
+  .gcard .gsub{padding:0 10px 9px;font-size:10.5px;color:var(--muted);
+    font-family:"SF Mono",Consolas,monospace;}
+  .side .role{font-size:12px;color:var(--accent);font-weight:700;margin-top:10px;}
+  /* phase banner */
+  .phasebar{display:none;margin-bottom:12px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:10px;padding:10px 14px;}
+  .phasebar.show{display:block;}
+  .phasebar .pname{font-size:15px;font-weight:700;color:var(--accent);}
+  .phasebar .pdesc{font-size:13px;color:var(--ink-dim);margin-top:4px;line-height:1.6;}
+  .phasedots{display:flex;gap:6px;margin-top:10px;}
+  .phasedots i{height:4px;flex:1;border-radius:3px;background:var(--line);transition:.3s;}
+  .phasedots i.act{background:var(--accent);}
+  /* legend */
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;color:var(--ink-dim);}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .legend i{width:22px;height:0;border-top:3px solid;border-radius:3px;display:inline-block;}
+  .jamnote{display:none;margin-top:10px;font-size:12.5px;color:var(--warn);
+    background:rgba(255,93,108,.08);border:1px solid rgba(255,93,108,.3);
+    border-radius:8px;padding:8px 12px;line-height:1.6;}
+  .jamnote.show{display:block;}
+  footer.ft{margin-top:22px;border-top:1px solid var(--line);padding-top:12px;
+    font-size:11.5px;color:var(--muted);line-height:1.7;}
+  footer.ft a{color:var(--ink-dim);}
+  /* svg element styling */
+  .mod{cursor:pointer;}
+  .mod rect.box{fill:var(--panel);stroke:var(--line);stroke-width:1.5;transition:.2s;}
+  .mod:hover rect.box{stroke:var(--accent);}
+  .mod.sel rect.box{stroke:var(--accent);stroke-width:2.5;}
+  .mod.dim{opacity:.28;}
+  .mod text.t{fill:var(--ink);font-weight:700;}
+  .mod text.s{fill:var(--ink-dim);}
+  .mod text.tiny{fill:var(--muted);font-family:"SF Mono",Consolas,monospace;}
+  .link{fill:none;stroke-width:2.4;opacity:.45;transition:opacity .25s,stroke .25s;}
+  .link.lost{stroke:#36507f;opacity:.2;stroke-dasharray:5 6;}
+  .link.hot{opacity:.95;}
+  .flowdot{opacity:0;}
+  .flowdot.run{opacity:1;}
+  .buslabel{fill:var(--ink-dim);font-size:12px;font-weight:700;
+    font-family:"SF Mono",Consolas,monospace;letter-spacing:1px;}
+  .nodecap{fill:var(--muted);font-size:10.5px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hd">
+    <span class="ep">EP4</span>
+    <h1>見證者-136 航電系統互動解析</h1>
+    <span class="sub">Shahed-136 / Geran-2 ｜ 聯邦式 CAN 匯流排航電架構　線上模擬演示</span>
+  </header>
+
+  <div class="bar">
+    <div class="modes" id="modes">
+      <button data-mode="flow" class="on">訊號流動畫</button>
+      <button data-mode="mission">任務飛行情境</button>
+      <button data-mode="jam">電戰干擾互動</button>
+      <button data-mode="click">點擊查元件</button>
+      <button data-mode="photo">實照對照</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="ctrlgrp" id="missionCtrl" style="display:none">
+      <button class="btn" id="prevPhase">◀ 上一階段</button>
+      <button class="btn" id="playPhase">▶ 自動播放</button>
+      <button class="btn" id="nextPhase">下一階段 ▶</button>
+    </div>
+    <div class="ctrlgrp" id="jamCtrl" style="display:none">
+      <button class="btn jam" id="jamToggle">⚡ 開啟電戰干擾</button>
+    </div>
+  </div>
+
+  <div class="phasebar" id="phasebar">
+    <div class="pname" id="pname"></div>
+    <div class="pdesc" id="pdesc"></div>
+    <div class="phasedots" id="phasedots"></div>
+  </div>
+
+  <div class="stage">
+    <div>
+      <div class="diagram">
+        <svg id="svg" viewBox="0 0 1120 1000" preserveAspectRatio="xMidYMid meet"
+             role="img" aria-label="見證者-136 航電系統方塊圖"></svg>
+        <div class="gallery" id="gallery"></div>
+      </div>
+      <div class="legend">
+        <span><i style="border-color:var(--gnss)"></i>衛星導航訊號</span>
+        <span><i style="border-color:var(--data)"></i>感測資料 (CAN)</span>
+        <span><i style="border-color:var(--control)"></i>控制指令</span>
+        <span><i style="border-color:var(--power)"></i>電力</span>
+        <span><i style="border-color:var(--jam)"></i>電戰干擾</span>
+      </div>
+      <div class="jamnote" id="jamnote"></div>
+    </div>
+
+    <aside class="side" id="side">
+      <h3 id="sTitle">航電系統總覽</h3>
+      <span class="tag" id="sTag" style="background:rgba(70,230,164,.14);color:var(--accent)">點選任一模組查看細節</span>
+      <p id="sDesc">見證者-136 採用「聯邦式」航電：多顆小模組各自獨立運算，透過 <b>CAN 匯流排（1 Mbps）</b>互通，而非單一中央電腦。這種設計犧牲了效能，換來極致的<b>可量產性、抗損性與彈性</b>──幾乎所有晶片都是工業／汽車界的通用料，難以被制裁。點選左側任一方塊，即可了解它在系統中的角色。</p>
+      <div class="chips" id="sChips"></div>
+      <div class="sphoto-wrap" id="sPhotoWrap">
+        <img class="sphoto" id="sPhoto" alt="實機拆解照" loading="lazy">
+        <div class="sphoto-cap">實機拆解照（GUR 公開情資）· <a id="sPhotoLink" href="#" target="_blank" rel="noopener">來源</a></div>
+      </div>
+      <div class="role" id="sRole"></div>
+      <p class="hint" id="sHint">提示：切換上方四種模式體驗不同玩法。</p>
+    </aside>
+  </div>
+
+  <footer class="ft">
+    資料來源（公開開源情資）：Stefan Nikolaj《Geran-2/Shahed-136 Hardware Analysis》、Open Source Munitions Portal、烏克蘭國防情報 (GUR) war-sanctions 拆解清單、ISIS《Electronics in the Shahed-136》。
+    本頁為教育科普用途之系統架構示意，晶片型號與配置以公開拆解報告為準，實際批次可能有差異。｜2026 無人機系統解析 52 講 · EP4
+  </footer>
+</div>
+
+<script>
+/* 見證者-136 模組實機拆解照（來源：烏克蘭國防情報 GUR，公開情資）。線上引用，需連網。 */
+window.SHAHED_PHOTOS = {
+  base: "https://war-sanctions.gur.gov.ua",
+  map: {
+    sat:     "/uploads/components/69/11/4799_photo_NtTVp4JOkG2krkiV685daa138aeeb.jpg.webp",
+    crpa:    "/uploads/componentslist/130/95/6335_photo_RnSMWWiTlOR-zxG0685d9907e8efa.webp.webp",
+    ins:     "/uploads/components/161/189/4764_photo_bWN4rZSH0RrEozMP685d127fa4d33.jpg.webp",
+    adc:     "/uploads/components/152/115/4769_photo_Hi89eh_7NBnfMNjc685d5526c3cc8.jpg.webp",
+    fcu:     "/uploads/components/223/229/4797_photo_1Yv3N5IaJT2zgXPW685daf19b56a8.jpg.webp",
+    pdu:     "/uploads/components/135/250/4789_photo_-x97pdFRfo7zGy_s685d672720ece.png.webp",
+    warhead: "/uploads/components/96/184/4798_photo_BuZoZakjOpoWaUrA685d9560ad531.jpg.webp",
+    eng:     "/uploads/componentslist/24/207/6334_photo_EyEbkgYIUpUFBU7z685d95b44edce.jpg.webp"
+  },
+  source: {
+    sat:"https://war-sanctions.gur.gov.ua/en/components/part/4799",
+    crpa:"https://war-sanctions.gur.gov.ua/en/components/6335",
+    ins:"https://war-sanctions.gur.gov.ua/en/components/part/4764",
+    adc:"https://war-sanctions.gur.gov.ua/en/components/part/4769",
+    fcu:"https://war-sanctions.gur.gov.ua/en/components/part/4797",
+    pdu:"https://war-sanctions.gur.gov.ua/en/components/part/4789",
+    warhead:"https://war-sanctions.gur.gov.ua/en/components/part/4798",
+    eng:"https://war-sanctions.gur.gov.ua/en/components/6334"
+  },
+  url:function(id){return this.map[id]?this.base+this.map[id]:null;}
+};
+/* ============================================================
+   見證者-136 航電 互動模擬  —  資料模型
+   ============================================================ */
+const NS="http://www.w3.org/2000/svg";
+const COL={gnss:"#36c2ff",data:"#46e6a4",power:"#ffb454",control:"#c08bff",jam:"#ff5d6c"};
+
+/* 模組 (功能方塊)：x,y 為左上角 */
+const MOD = {
+  sat:   {x:380,y:24, w:240,h:64, cat:"gnss", t:"GNSS 衛星群", s:"GPS · GLONASS · 北斗",
+          cap:"民用導航星座", role:"提供初始定位來源",
+          chips:["GPS L1","GLONASS","BeiDou (2025+)"],
+          desc:"見證者-136 使用<b>民用</b> GPS / GLONASS 訊號；2025 年起新批次改接<b>中國北斗</b>以提升抗干擾與精度。民用訊號功率弱、易被干擾，因此才需要下方多重備援與抗干擾天線。"},
+  jam:   {x:830,y:24, w:230,h:64, cat:"jam", t:"電戰干擾源", s:"敵方 GPS Jammer / Spoofer",
+          cap:"戰場電子戰", role:"壓制／欺騙衛星訊號",
+          chips:["壓制干擾","誘騙 Spoofing"],
+          desc:"戰場上的電子戰系統會對 GPS 頻段進行<b>壓制干擾</b>或<b>誘騙</b>。這正是見證者-136 導航設計的最大假想敵──切換到「電戰干擾互動」模式即可看到系統如何應對。"},
+
+  crpa:  {x:70, y:170,w:280,h:128,cat:"gnss",t:"CRPA 抗干擾天線模組", s:"Kometa-M 可控波束天線",
+          cap:"俄製整合 · 後加裝", role:"抗干擾定位（最貴的子系統）",
+          chips:["16 陣元 CRPA","i.MX RT1052","AD9361→中國製","波束成形"],
+          desc:"<b>整套航電中最昂貴的模組</b>，可能比其餘電子件加起來還貴（估 5–6 萬美元）。由俄羅斯 VNIIR-Progress 後加裝（非伊朗原始設計）。用 <b>16 個天線陣元</b>做<b>波束成形</b>：自動把天線「零點」對準干擾來源、把增益對準衛星，因此被干擾時仍能鎖定。自帶 i.MX RT1052 處理器獨立運算，把修正後座標餵給飛控。"},
+  ins:   {x:390,y:170,w:240,h:128,cat:"data",t:"INS / IMU 慣性導航", s:"戰術級陀螺 + 獨立 GNSS",
+          cap:"防震隔離安裝", role:"無衛星時靠慣性推算航跡",
+          chips:["ADIS16488","STM32F405","u-blox NEO-M8/9/10"],
+          desc:"慣性導航是<b>最後的備援</b>：即使所有衛星訊號都被干擾，它也能靠陀螺儀與加速度計<b>推算（dead-reckoning）</b>飛機的姿態與航跡。採用 ADI <b>ADIS16488 戰術級 IMU</b>（單價可達數萬人民幣），並自帶一顆 u-blox GNSS 做為獨立於 CRPA 的第二定位來源。需防震隔離，以免引擎震動干擾 MEMS 陀螺。"},
+  adc:   {x:670,y:170,w:240,h:128,cat:"data",t:"大氣資料電腦 (ADC)", s:"空速 / 高度量測",
+          cap:"皮托管 + 靜壓", role:"提供空速與氣壓高度",
+          chips:["TM4C1230","ADS122U (24-bit)"],
+          desc:"把<b>皮托管動壓</b>與<b>靜壓</b>轉成數位的空速與高度。核心是 TI TM4C1230 微控制器 + 24-bit ADS122U 類比數位轉換器。這是飛機判斷「我飛多快、飛多高」的依據，與導航資料一起送上 CAN 匯流排。"},
+
+  bus:   {x:70, y:362,w:980,h:34,cat:"data",t:"CAN BUS · 1 Mbps", s:"",
+          cap:"聯邦式骨幹網路", role:"連接所有模組的共用匯流排",
+          chips:["CAN 2.0","1 Mbps","VP230 收發器"],
+          desc:"整個航電的<b>神經中樞</b>。CAN 是汽車界主流匯流排，便宜、耐震、人人會用，且收發器晶片到處都有、無法制裁。1 Mbps 的速率足夠傳遞導航與控制資料（但不足以傳影像）。所有模組都掛在這條總線上彼此對話──這就是「聯邦式」架構的核心。"},
+
+  fcu:   {x:300,y:430,w:470,h:168,cat:"control",t:"FCU 飛控堆疊（G-Boards）", s:"8 張共匯流排運算卡 · 每張一顆 F28335 DSP",
+          cap:"PC/104 式堆疊", role:"導航融合與飛行控制大腦",
+          chips:["G103/104/105/107/109 運算卡","G108 點火驅動","G110 導航介面","TI F28335 ×8"],
+          desc:"飛控不是單一電腦，而是<b>8 張幾乎一模一樣的卡</b>堆疊在一起、共用 CAN 匯流排，每張都有一顆 TI <b>F28335 DSP</b>。差別在各自跑不同韌體：<b>G110</b>=導航介面（接 u-blox NEO-M9N + STM32F446）；<b>G108</b>=引擎點火高壓驅動（光耦隔離）；<b>G103/104/105/107/109</b>=舵機控制、油門、遙測、引擎感測、助推分離等；G106 疑為轉接板。它把 CRPA / INS / ADC 三方資料<b>融合</b>，比對預設航點，再下控制指令。"},
+  pdu:   {x:70, y:430,w:200,h:168,cat:"power",t:"PDU 電源分配單元", s:"配電 / 保護 / 電流監測",
+          cap:"自帶 F28335", role:"統一供電給所有子系統",
+          chips:["F28335 (第9顆)","LM258 分流監測"],
+          desc:"負責<b>電源排序、保護與分配</b>，把電送到每個子系統，並用分流電阻監測電流。它是飛控之外唯一另帶一顆 F28335 的板子──所以全機 F28335 其實是 <b>9 顆</b>，不是 8 顆。"},
+
+  servo: {x:70, y:648,w:210,h:120,cat:"control",t:"舵機 ×4", s:"2 升降副翼 + 2 方向舵",
+          cap:"航模級伺服", role:"驅動 4 片控制面",
+          chips:["STM32F030","AS5600 角度","EG2134 驅動"],
+          desc:"全機<b>只有 4 個作動器</b>：兩片<b>升降副翼（elevon）</b>同動=俯仰、差動=滾轉；兩片<b>翼尖方向舵</b>=偏航。每顆舵機內含 STM32F030 + AS5600 磁編碼器 + EG2134 馬達驅動。極少的作動器=極低的成本。"},
+  warhead:{x:305,y:648,w:200,h:120,cat:"control",t:"戰鬥部起爆鏈", s:"保險–待發–起爆",
+          cap:"極簡安全鏈", role:"終端引爆 50–90kg 戰鬥部",
+          chips:["ATtiny13A","HFD4/5-S 繼電器"],
+          desc:"刻意做得<b>極其簡單</b>──正是安全引爆鏈該有的樣子。用一顆 8 腳的 ATtiny13A 微控制器 + 一顆繼電器來「閘control」雷管。簡單=可靠=不會誤爆。"},
+  ign:   {x:530,y:648,w:240,h:120,cat:"control",t:"引擎點火驅動 (G108)", s:"光耦隔離高壓開關",
+          cap:"位於高噪聲引擎艙", role:"驅動點火線圈",
+          chips:["AUIRF4905S MOSFET","H11G1 光耦","LM234/LM258"],
+          desc:"由 G108 卡驅動引擎點火線圈。因為靠近引擎、電氣噪聲大，特別用<b>光耦做電氣隔離</b>，避免高壓雜訊竄回敏感的飛控電路。"},
+
+  batt:  {x:830,y:430,w:230,h:74,cat:"power",t:"電池組", s:"18650 鋰電芯",
+          cap:"商規電池", role:"啟動與備援電力",
+          chips:["NCR18650","Molicel B (新批次)"],
+          desc:"極常見的商規 18650 鋰電芯組，新批次用 Molicel B。提供啟動電力與引擎發電不足時的備援。"},
+  mag:   {x:830,y:516,w:230,h:74,cat:"power",t:"磁電機整流器", s:"引擎 AC → 穩壓 DC",
+          cap:"飛行中主電源", role:"飛行中持續供電",
+          chips:["磁電機","整流穩壓"],
+          desc:"引擎飛輪磁電機產生<b>變頻交流電</b>，經整流穩壓成直流，飛行途中為全機供電──這樣就不必揹一顆很大的電池飛 2500 公里。"},
+  eng:   {x:830,y:648,w:230,h:120,cat:"power",t:"MD-550 引擎", s:"550cc 二行程汽油 · 直驅推進",
+          cap:"摩托車級活塞引擎", role:"動力來源",
+          chips:["MADO MD-550","≈50hp","直驅螺旋槳"],
+          desc:"伊朗 MADO MD-550 活塞引擎（仿 Limbach），<b>直接驅動</b>尾端推進螺旋槳、無減速齒輪箱。氣冷、機油混在汽油裡燒（無獨立機油系統）。約 180 km/h 巡航、航程可達 ~2500 km。這顆「大號摩托車引擎」是低成本長航程的關鍵。"},
+};
+
+/* 連線：from→to，type 決定顏色；waypoints 為中繼點(可選) */
+const LINKS = [
+  {f:"sat", t:"crpa", type:"gnss", id:"l_sat_crpa", gps:true},
+  {f:"sat", t:"ins",  type:"gnss", id:"l_sat_ins",  gps:true, plain:true},
+  {f:"sat", t:"fcu",  type:"gnss", id:"l_sat_fcu",  gps:true, plain:true, via:[[500,150],[420,150]]},
+  {f:"jam", t:"sat",  type:"jam",  id:"l_jam_sat",  jamlink:true},
+
+  {f:"crpa",t:"bus",  type:"data", id:"l_crpa_bus", crpa:true},
+  {f:"ins", t:"bus",  type:"data", id:"l_ins_bus",  ins:true},
+  {f:"adc", t:"bus",  type:"data", id:"l_adc_bus"},
+  {f:"bus", t:"fcu",  type:"data", id:"l_bus_fcu",  down:true},
+
+  {f:"fcu",t:"servo", type:"control", id:"l_fcu_servo"},
+  {f:"fcu",t:"warhead",type:"control",id:"l_fcu_wh"},
+  {f:"fcu",t:"ign",   type:"control", id:"l_fcu_ign"},
+
+  {f:"pdu",t:"bus",   type:"power", id:"l_pdu_bus", up:true},
+  {f:"batt",t:"pdu",  type:"power", id:"l_batt_pdu", via:[[300,467]]},
+  {f:"mag", t:"pdu",  type:"power", id:"l_mag_pdu",  via:[[290,553]]},
+  {f:"eng", t:"mag",  type:"power", id:"l_eng_mag"},
+  {f:"ign", t:"eng",  type:"control",id:"l_ign_eng"},
+];
+
+/* ===== 任務情境 階段 ===== */
+const PHASES = [
+  {name:"① 火箭助推發射", active:["pdu","batt","fcu","bus"],
+   d:"放在傾斜導軌上，機腹火箭助推器點火 1–2 秒，把無人機加速到約 50 m/s。此時靠電池供電、飛控喚醒、尚未巡航。"},
+  {name:"② 拋棄助推器 · 引擎啟動", active:["fcu","bus","ign","eng","mag","batt","pdu"],
+   d:"達速後拋棄火箭，G108 驅動點火、MD-550 引擎啟動接手動力，磁電機開始發電，全機進入自主飛行。"},
+  {name:"③ 巡航自主導航", active:["sat","crpa","ins","adc","bus","fcu","servo","eng","mag"],
+   d:"三重定位（CRPA / INS / 飛控 u-blox）+ 大氣資料融合，飛控比對預設航點，下令 4 顆舵機修正航向，長途奔向目標（可達 2500 km）。"},
+  {name:"④ 遭遇電戰干擾", active:["jam","sat","crpa","ins","bus","fcu","servo"],
+   d:"進入目標區遭 GPS 干擾。民用 GPS 失鎖，但 CRPA 波束成形抗干擾、INS 慣性推算接手，飛機仍維持航跡──這是成敗關鍵的一段。", jammed:true},
+  {name:"⑤ 終端俯衝 · 命中起爆", active:["fcu","ins","crpa","servo","warhead"],
+   d:"鎖定目標後俯衝，舵機做最後修正，ATtiny13A 起爆鏈解除保險、引爆 50–90 kg 戰鬥部。一次性任務完成。"},
+];
+
+/* ============================================================
+   渲染
+   ============================================================ */
+const svg=document.getElementById('svg');
+function el(tag,attr){const e=document.createElementNS(NS,tag);for(const k in attr)e.setAttribute(k,attr[k]);return e;}
+
+/* 取得模組邊緣錨點 */
+function anchor(id,side){
+  const m=MOD[id];
+  switch(side){
+    case"top":return[m.x+m.w/2,m.y];
+    case"bottom":return[m.x+m.w/2,m.y+m.h];
+    case"left":return[m.x,m.y+m.h/2];
+    case"right":return[m.x+m.w,m.y+m.h/2];
+    case"center":return[m.x+m.w/2,m.y+m.h/2];
+  }
+}
+/* 自動選擇上下錨點建立路徑 */
+function buildPath(L){
+  const a=MOD[L.f], b=MOD[L.t];
+  let p1,p2;
+  if(L.jamlink){ p1=anchor(L.f,"left"); p2=anchor(L.t,"right"); }
+  else if(b.y>=a.y+a.h-2){ p1=anchor(L.f,"bottom"); p2=anchor(L.t,"top"); }
+  else if(b.y+b.h<=a.y+2){ p1=anchor(L.f,"top"); p2=anchor(L.t,"bottom"); }
+  else { // 同一列：水平
+    if(b.x>a.x){p1=anchor(L.f,"right");p2=anchor(L.t,"left");}
+    else{p1=anchor(L.f,"left");p2=anchor(L.t,"right");}
+  }
+  let pts=[p1];
+  if(L.via)pts=pts.concat(L.via);
+  pts.push(p2);
+  // 平滑：用折線(直角)
+  let d=`M ${pts[0][0]} ${pts[0][1]}`;
+  for(let i=1;i<pts.length;i++){
+    const [x,y]=pts[i], [px,py]=pts[i-1];
+    // 直角轉折：先垂直再水平 or 反之，取決於方向
+    if(Math.abs(x-px)>2 && Math.abs(y-py)>2){
+      const midY=(py+y)/2;
+      d+=` L ${px} ${midY} L ${x} ${midY} L ${x} ${y}`;
+    } else {
+      d+=` L ${x} ${y}`;
+    }
+  }
+  return d;
+}
+
+const linkEls={}, dotEls={};
+function render(){
+  svg.innerHTML="";
+  // defs
+  const defs=el("defs",{});
+  ["gnss","data","power","control","jam"].forEach(c=>{
+    const m=el("marker",{id:"arw_"+c,viewBox:"0 0 10 10",refX:"8",refY:"5",
+      markerWidth:"7",markerHeight:"7",orient:"auto-start-reverse"});
+    const p=el("path",{d:"M0,0 L10,5 L0,10 z",fill:COL[c]});
+    m.appendChild(p);defs.appendChild(m);
+  });
+  svg.appendChild(defs);
+
+  // links layer
+  const lg=el("g",{});
+  LINKS.forEach(L=>{
+    const d=buildPath(L);
+    const path=el("path",{d,class:"link","stroke":COL[L.type],"marker-end":"url(#arw_"+L.type+")",id:L.id});
+    path.dataset.type=L.type;
+    lg.appendChild(path);
+    linkEls[L.id]={path,L,len:0};
+    // flow dot
+    const dot=el("circle",{r:4.2,fill:COL[L.type],class:"flowdot",id:"dot_"+L.id});
+    lg.appendChild(dot);
+    dotEls[L.id]={dot,path};
+  });
+  svg.appendChild(lg);
+
+  // bus label
+  // (drawn as a module already; add text overlay handled in module render)
+
+  // modules layer
+  const mg=el("g",{});
+  for(const id in MOD){
+    const m=MOD[id];
+    const g=el("g",{class:"mod",id:"mod_"+id});
+    g.dataset.id=id;
+    const r=el("rect",{x:m.x,y:m.y,width:m.w,height:m.h,rx:11,class:"box"});
+    // accent left bar
+    const bar=el("rect",{x:m.x,y:m.y,width:5,height:m.h,rx:2,fill:COL[m.cat],opacity:.9});
+    g.appendChild(r);g.appendChild(bar);
+    if(id==="bus"){
+      const t=el("text",{x:m.x+m.w/2,y:m.y+m.h/2+5,"text-anchor":"middle",class:"buslabel"});
+      t.textContent="CAN BUS  ·  1 Mbps  ·  聯邦式骨幹";
+      g.appendChild(t);
+    } else {
+      const t=el("text",{x:m.x+16,y:m.y+27,class:"t","font-size":m.w>250?15:14});
+      t.textContent=m.t;g.appendChild(t);
+      if(m.s){const s=el("text",{x:m.x+16,y:m.y+47,class:"s","font-size":11.5});
+        s.textContent=m.s;g.appendChild(s);}
+      if(m.cap){const c=el("text",{x:m.x+16,y:m.y+m.h-12,class:"nodecap"});
+        c.textContent=m.cap;g.appendChild(c);}
+      // category dot
+      // first chip as mono tag bottom-right
+      if(m.chips&&m.chips[0]){
+        const cm=el("text",{x:m.x+m.w-14,y:m.y+m.h-12,class:"tiny","text-anchor":"end","font-size":10.5});
+        cm.textContent=m.chips[0];g.appendChild(cm);
+      }
+    }
+    g.addEventListener('click',()=>selectMod(id));
+    mg.appendChild(g);
+  }
+  svg.appendChild(mg);
+
+  // cache lengths
+  for(const k in linkEls){linkEls[k].len=linkEls[k].path.getTotalLength();}
+}
+render();
+
+/* ============================================================
+   側欄
+   ============================================================ */
+const sTitle=document.getElementById('sTitle'),sTag=document.getElementById('sTag'),
+      sDesc=document.getElementById('sDesc'),sChips=document.getElementById('sChips'),
+      sRole=document.getElementById('sRole'),sHint=document.getElementById('sHint');
+const sPhotoWrap=document.getElementById('sPhotoWrap'),sPhoto=document.getElementById('sPhoto'),
+      sPhotoLink=document.getElementById('sPhotoLink');
+const PH=window.SHAHED_PHOTOS||{map:{},source:{},url:function(){return null;}};
+const CATNAME={gnss:"導航 / 衛星",data:"感測 / 資料",power:"電力系統",control:"控制 / 飛控",jam:"電子戰"};
+let selected=null;
+function selectMod(id){
+  selected=id;
+  document.querySelectorAll('.mod').forEach(e=>e.classList.remove('sel'));
+  document.getElementById('mod_'+id).classList.add('sel');
+  const m=MOD[id];
+  sTitle.textContent=m.t;
+  sTag.textContent=CATNAME[m.cat];
+  sTag.style.background="rgba(70,230,164,.0)";
+  const c=COL[m.cat];
+  sTag.style.background=hexA(c,.16);sTag.style.color=c;
+  sDesc.innerHTML=m.desc;
+  sChips.innerHTML="";
+  (m.chips||[]).forEach(ch=>{const e=document.createElement('span');e.className='chip';e.textContent=ch;sChips.appendChild(e);});
+  sRole.textContent="● 角色："+(m.role||"");
+  sHint.textContent=m.s?("型號／規格："+m.s):"";
+  // 實機照片
+  const pu=PH.url(id);
+  if(pu){
+    sPhoto.src=pu; sPhotoLink.href=(PH.source&&PH.source[id])||PH.base||"#";
+    sPhotoWrap.classList.add('show');
+  } else { sPhotoWrap.classList.remove('show'); sPhoto.removeAttribute('src'); }
+}
+function hexA(hex,a){const n=parseInt(hex.slice(1),16);
+  return`rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;}
+
+/* ============================================================
+   模式控制
+   ============================================================ */
+let mode="flow", jammed=false, phase=0, playing=false, playTimer=null;
+const modesBox=document.getElementById('modes');
+const missionCtrl=document.getElementById('missionCtrl'),jamCtrl=document.getElementById('jamCtrl');
+const phasebar=document.getElementById('phasebar'),pname=document.getElementById('pname'),
+      pdesc=document.getElementById('pdesc'),phasedots=document.getElementById('phasedots');
+const jamnote=document.getElementById('jamnote'),jamToggle=document.getElementById('jamToggle');
+const gallery=document.getElementById('gallery');
+let galleryBuilt=false;
+function buildGallery(){
+  if(galleryBuilt)return; galleryBuilt=true;
+  Object.keys(PH.map||{}).forEach(id=>{
+    const m=MOD[id]; if(!m)return;
+    const card=document.createElement('div'); card.className='gcard'; card.dataset.id=id;
+    card.innerHTML='<img class="gimg" loading="lazy" alt="'+m.t+'" src="'+PH.url(id)+'">'+
+      '<div class="gname">'+m.t+'</div><div class="gsub">'+(m.chips&&m.chips[0]||'')+'</div>';
+    card.addEventListener('click',()=>{
+      selectMod(id);
+      gallery.querySelectorAll('.gcard').forEach(c=>c.classList.toggle('sel',c.dataset.id===id));
+    });
+    gallery.appendChild(card);
+  });
+}
+
+modesBox.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  setMode(b.dataset.mode);
+});
+function setMode(mo){
+  mode=mo;
+  [...modesBox.children].forEach(b=>b.classList.toggle('on',b.dataset.mode===mo));
+  missionCtrl.style.display = mo==="mission"?"flex":"none";
+  jamCtrl.style.display = mo==="jam"?"flex":"none";
+  phasebar.classList.toggle('show', mo==="mission");
+  jamnote.classList.remove('show');
+  stopPlay();
+  // reset dim/jam state
+  document.querySelectorAll('.mod').forEach(e=>e.classList.remove('dim'));
+  jammed=false; jamToggle.classList.remove('on'); jamToggle.textContent="⚡ 開啟電戰干擾";
+  if(mo==="mission"){phase=0;applyPhase();}
+  if(mo==="jam"){applyJam();sHint.textContent="點「開啟電戰干擾」看 CRPA 如何抗干擾。";}
+  if(mo==="flow"){sHint.textContent="綠點＝資料流動方向。點任一模組看細節。";}
+  if(mo==="click"){sHint.textContent="點選任一方塊查看其角色與晶片。";}
+  // 實照對照模式：以實機照片畫廊取代方塊圖
+  if(mo==="photo"){
+    buildGallery();
+    svg.style.display="none"; gallery.classList.add('show');
+    sHint.textContent="點任一實機照片，右側顯示對應模組說明。照片來源：GUR 公開拆解情資。";
+  } else {
+    svg.style.display=""; gallery.classList.remove('show');
+  }
+  updateLinkStates();
+}
+
+/* ---- 任務情境 ---- */
+function buildPhaseDots(){phasedots.innerHTML="";PHASES.forEach((_,i)=>{
+  const i2=document.createElement('i');phasedots.appendChild(i2);});}
+buildPhaseDots();
+function applyPhase(){
+  const P=PHASES[phase];
+  pname.textContent=P.name;pdesc.textContent=P.d;
+  [...phasedots.children].forEach((d,i)=>d.classList.toggle('act',i<=phase));
+  jammed=!!P.jammed;
+  const act=new Set(P.active);
+  document.querySelectorAll('.mod').forEach(g=>{
+    g.classList.toggle('dim', !act.has(g.dataset.id));
+  });
+  updateLinkStates();
+}
+document.getElementById('nextPhase').onclick=()=>{phase=(phase+1)%PHASES.length;applyPhase();};
+document.getElementById('prevPhase').onclick=()=>{phase=(phase-1+PHASES.length)%PHASES.length;applyPhase();};
+document.getElementById('playPhase').onclick=function(){
+  if(playing){stopPlay();}else{playing=true;this.textContent="⏸ 暫停";
+    playTimer=setInterval(()=>{phase=(phase+1)%PHASES.length;applyPhase();},3200);}
+};
+function stopPlay(){playing=false;if(playTimer)clearInterval(playTimer);playTimer=null;
+  document.getElementById('playPhase').textContent="▶ 自動播放";}
+
+/* ---- 電戰干擾 ---- */
+jamToggle.onclick=()=>{jammed=!jammed;
+  jamToggle.classList.toggle('on',jammed);
+  jamToggle.textContent=jammed?"⚡ 干擾中（點擊關閉）":"⚡ 開啟電戰干擾";
+  applyJam();updateLinkStates();};
+function applyJam(){
+  if(jammed){
+    jamnote.classList.add('show');
+    jamnote.innerHTML="<b>干擾啟動：</b>民用 GPS 鏈路（→INS、→飛控 u-blox）失鎖變灰；但 <b style='color:var(--data)'>CRPA 波束成形</b>把零點對準干擾源、維持衛星鎖定（綠色仍流動），同時 <b style='color:var(--data)'>INS 慣性推算</b>接手──飛機不會迷航。這就是它難被電子戰擊落的原因。";
+  } else {
+    jamnote.classList.remove('show');
+  }
+}
+
+/* ---- 依模式設定連線狀態 ---- */
+function updateLinkStates(){
+  for(const k in linkEls){
+    const {path,L}=linkEls[k];
+    path.classList.remove('lost','hot');
+    let lost=false, hot=true;
+    // jam link 只有在干擾時顯示
+    if(L.jamlink){
+      if(jammed){path.classList.add('hot');}
+      else{path.style.opacity=0;dotEls[k].dot.classList.remove('run');continue;}
+      path.style.opacity="";
+    }
+    if(jammed){
+      if(L.plain){lost=true;}            // 民用 GPS 鏈路失鎖
+    }
+    // mission：非 active 模組相關連線淡化
+    if(mode==="mission"){
+      const act=new Set(PHASES[phase].active);
+      if(!(act.has(L.f)&&act.has(L.t)) && !L.jamlink){ hot=false; }
+    }
+    path.classList.toggle('lost',lost);
+    if(hot&&!lost)path.classList.add('hot');
+    // 對應流動點
+    const run = !lost && hot && (mode!=="click");
+    dotEls[k].run = run;
+    dotEls[k].dot.classList.toggle('run',run);
+    if(L.jamlink && !jammed){dotEls[k].run=false;}
+  }
+}
+
+/* ============================================================
+   流動點動畫 (rAF)
+   ============================================================ */
+let t0=performance.now();
+const SPEED=140; // px/sec
+const offsets={};
+function frame(now){
+  const dt=(now-t0)/1000;t0=now;
+  for(const k in dotEls){
+    const o=dotEls[k];
+    if(!o.run){continue;}
+    const len=linkEls[k].len||1;
+    offsets[k]=((offsets[k]||0)+SPEED*dt)%len;
+    const pt=o.path.getPointAtLength(offsets[k]);
+    o.dot.setAttribute('cx',pt.x);o.dot.setAttribute('cy',pt.y);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* 初始 */
+setMode("flow");
+</script>
+</body>
+</html>
